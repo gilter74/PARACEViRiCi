@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Döviz Çevirici - Canlı Kurlar</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%234A90E2;stop-opacity:1'/><stop offset='100%' style='stop-color:%232E5CAE;stop-opacity:1'/></linearGradient></defs><rect width='100' height='100' fill='url(%23grad)' rx='24'/><g stroke='%23FFFFFF' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'><line x1='25' y1='50' x2='48' y2='50'/><polyline points='38,40 25,50 38,60'/><line x1='75' y1='50' x2='52' y2='50'/><polyline points='62,40 75,50 62,60'/></g></svg>">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 1400px;
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #1a3a52 0%, #0f2438 100%);
+            color: white;
+            padding: 20px 30px;
+            border-bottom: 4px solid #d4a373;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-left h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8em;
+            margin-bottom: 3px;
+        }
+
+        .header-left p {
+            opacity: 0.9;
+            font-size: 0.8em;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.8em;
+        }
+
+        .btn-refresh {
+            background: #d4a373;
+            color: white;
+        }
+
+        .btn-refresh:hover:not(:disabled) {
+            background: #c9933f;
+            transform: translateY(-2px);
+        }
+
+        .btn-refresh:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-clear:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        /* STATUS BAR */
+        .status {
+            padding: 10px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #2ecc71;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* RATES SECTION - YATAY LAYOUT */
+        .rates-section {
+            padding: 20px 25px;
+            background: linear-gradient(180deg, #f8f9fa 0%, white 100%);
+        }
+
+        .rates-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1em;
+            color: #1a3a52;
+            margin-bottom: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rates-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .rate-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f5f7fa 100%);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid rgba(212,163,115,0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rate-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #d4a373, transparent);
+        }
+
+        .rate-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-color: rgba(212,163,115,0.5);
+        }
+
+        .rate-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .rate-icon-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rate-icon {
+            font-size: 1.3em;
+        }
+
+        .rate-name {
+            font-weight: 700;
+            color: #1a3a52;
+            font-size: 0.85em;
+        }
+
+        .rate-change {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            font-weight: 600;
+        }
+
+        .rate-change.up {
+            background: rgba(46,204,113,0.2);
+            color: #27ae60;
+        }
+
+        .rate-change.down {
+            background: rgba(231,76,60,0.2);
+            color: #c0392b;
+        }
+
+        .rate-change.neutral {
+            background: rgba(149,165,166,0.2);
+            color: #7f8c8d;
+        }
+
+        .rate-value {
+            font-size: 1.25em;
+            font-weight: 700;
+            color: #1a3a52;
+            margin-bottom: 4px;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .rate-buy-sell {
+            font-size: 0.7em;
+            color: #7f8c8d;
+            display: flex;
+            justify-content: space-between;
+            padding-top: 5px;
+            border-top: 1px solid #eee;
+        }
+
+        .rate-buy-sell span {
+            font-weight: 600;
+        }
+
+        /* CONVERTERS SECTION */
+        .converters-wrapper {
+            padding: 20px 25px 25px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .converter-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid rgba(212,163,115,0.15);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+
+        .converter-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1em;
+            color: #1a3a52;
+            margin-bottom: 12px;
+            font-weight: 700;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #d4a373;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .converter-note {
+            font-size: 0.7em;
+            color: #d4a373;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .converter-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #1a3a52;
+            margin-bottom: 5px;
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 9px 11px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-family: 'Inter', sans-serif;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #d4a373;
+            box-shadow: 0 0 0 3px rgba(212,163,115,0.1);
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #1a3a52 0%, #2c5575 100%);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: 700;
+            font-family: 'Playfair Display', serif;
+            margin-bottom: 10px;
+        }
+
+        .info-box {
+            background: rgba(212,163,115,0.1);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            color: #1a3a52;
+            font-weight: 500;
+            border-left: 3px solid #d4a373;
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #c0392b;
+            padding: 12px 18px;
+            border-radius: 8px;
+            border-left: 4px solid #c0392b;
+            margin: 15px 25px;
+            display: none;
+            font-size: 0.85em;
+        }
+
+        .error.show { display: block; }
+
+        .footer {
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.75em;
+            color: #7f8c8d;
+            background: #f8f9fa;
+            border-top: 1px solid #ddd;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1100px) {
+            .rates-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .rates-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .converters-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .rates-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .converter-form {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>💱 Döviz Çevirici</h1>
+                <p>Canlı Türkiye Piyasası Kurları</p>
+            </div>
+            <div class="header-right">
+                <button class="btn-refresh" onclick="refreshRates()">🔄 Şimdi Güncelle</button>
+                <button class="btn-clear" onclick="clearAll()">× Temizle</button>
+            </div>
+        </div>
+
+        <div class="status">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>Canlı • Ziraat Bankası Kurları</span>
+            </div>
+            <div class="status-item">
+                ⏰ Saat: <span id="timeDisplay">--:--:--</span>
+            </div>
+            <div class="status-item">
+                📅 Güncelleme: <span id="apiUpdate">--</span>
+            </div>
+            <div class="status-item">
+                🔄 Son Çekim: <span id="lastUpdate">--:--</span>
+            </div>
+        </div>
+
+        <div id="errorBox" class="error"></div>
+
+        <!-- TÜM KURLAR YATAY -->
+        <div class="rates-section">
+            <div class="rates-title">📊 Canlı Kurlar (Anlık)</div>
+            <div class="rates-grid">
+                <!-- DOLAR -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🇺🇸</span>
+                            <span class="rate-name">Dolar</span>
+                        </div>
+                        <span class="rate-change neutral" id="usdChange">--</span>
+                    </div>
+                    <div class="rate-value" id="usdRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="usdAlis">--</span></span>
+                        <span>S: <span id="usdSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- EURO -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🇪🇺</span>
+                            <span class="rate-name">Euro</span>
+                        </div>
+                        <span class="rate-change neutral" id="eurChange">--</span>
+                    </div>
+                    <div class="rate-value" id="eurRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="eurAlis">--</span></span>
+                        <span>S: <span id="eurSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- GRAM ALTIN -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🥇</span>
+                            <span class="rate-name">Gram Altın</span>
+                        </div>
+                        <span class="rate-change neutral" id="gramChange">--</span>
+                    </div>
+                    <div class="rate-value" id="gramRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="gramAlis">--</span></span>
+                        <span>S: <span id="gramSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- ÇEYREK -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🪙</span>
+                            <span class="rate-name">Çeyrek</span>
+                        </div>
+                        <span class="rate-change neutral" id="ceyrekChange">--</span>
+                    </div>
+                    <div class="rate-value" id="ceyrekRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="ceyrekAlis">--</span></span>
+                        <span>S: <span id="ceyrekSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- YARIM -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🥈</span>
+                            <span class="rate-name">Yarım</span>
+                        </div>
+                        <span class="rate-change neutral" id="yarimChange">--</span>
+                    </div>
+                    <div class="rate-value" id="yarimRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="yarimAlis">--</span></span>
+                        <span>S: <span id="yarimSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- TAM ALTIN -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🏆</span>
+                            <span class="rate-name">Tam Altın</span>
+                        </div>
+                        <span class="rate-change neutral" id="tamChange">--</span>
+                    </div>
+                    <div class="rate-value" id="tamRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="tamAlis">--</span></span>
+                        <span>S: <span id="tamSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- CUMHURIYET -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">🌟</span>
+                            <span class="rate-name">Cumhuriyet</span>
+                        </div>
+                        <span class="rate-change neutral" id="cumChange">--</span>
+                    </div>
+                    <div class="rate-value" id="cumRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="cumAlis">--</span></span>
+                        <span>S: <span id="cumSatis">--</span></span>
+                    </div>
+                </div>
+
+                <!-- GÜMÜŞ -->
+                <div class="rate-card">
+                    <div class="rate-card-header">
+                        <div class="rate-icon-name">
+                            <span class="rate-icon">⚪</span>
+                            <span class="rate-name">Gümüş</span>
+                        </div>
+                        <span class="rate-change neutral" id="gumusChange">--</span>
+                    </div>
+                    <div class="rate-value" id="gumusRate">--</div>
+                    <div class="rate-buy-sell">
+                        <span>A: <span id="gumusAlis">--</span></span>
+                        <span>S: <span id="gumusSatis">--</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ÇEVİRİCİLER YANYANA -->
+        <div class="converters-wrapper">
+            <!-- PARA ÇEVİRİCİ -->
+            <div class="converter-panel">
+                <div class="converter-title">
+                    <span>💸 Para Çevirici</span>
+                    <span class="converter-note">Ziraat Bankası</span>
+                </div>
+                
+                <!-- Alış/Satış Seçimi -->
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; padding: 10px; background: #f0f0f0; border-radius: 8px;">
+                    <label style="display: flex; align-items: center; gap: 5px; flex: 1; cursor: pointer;">
+                        <input type="radio" name="currencyMode" value="alis" onchange="state.currencyMode='alis'; convertCurrency()" style="cursor: pointer;">
+                        <span style="font-weight: 600; color: #1a3a52;">📉 Alış</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 5px; flex: 1; cursor: pointer;">
+                        <input type="radio" name="currencyMode" value="satis" checked onchange="state.currencyMode='satis'; convertCurrency()" style="cursor: pointer;">
+                        <span style="font-weight: 600; color: #1a3a52;">📈 Satış</span>
+                    </label>
+                </div>
+                
+                <div class="converter-form">
+                    <div class="form-group">
+                        <label>Para Birimi</label>
+                        <select id="currencySelect" onchange="convertCurrency()">
+                            <option value="USD">🇺🇸 Dolar (USD) → TRY</option>
+                            <option value="EUR">🇪🇺 Euro (EUR) → TRY</option>
+                            <option value="TRY_USD">🇹🇷 Türk Lirası (TRY) → USD</option>
+                            <option value="TRY_EUR">🇹🇷 Türk Lirası (TRY) → EUR</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tutar</label>
+                        <input type="number" id="currencyAmount" value="1" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="result-box" id="currencyResult">-- ₺</div>
+                <div class="info-box" id="currencyInfo">Ziraat Bankası alış/satış kurları kullanılıyor</div>
+            </div>
+
+            <!-- ALTIN ÇEVİRİCİ -->
+            <div class="converter-panel">
+                <div class="converter-title">
+                    <span>🏆 Altın Hesaplama</span>
+                    <span class="converter-note">Truncgil Finans</span>
+                </div>
+                
+                <!-- Alış/Satış Seçimi -->
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; padding: 10px; background: #f0f0f0; border-radius: 8px;">
+                    <label style="display: flex; align-items: center; gap: 5px; flex: 1; cursor: pointer;">
+                        <input type="radio" name="goldMode" value="alis" onchange="state.goldMode='alis'; convertGold()" style="cursor: pointer;">
+                        <span style="font-weight: 600; color: #1a3a52;">📉 Alış</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 5px; flex: 1; cursor: pointer;">
+                        <input type="radio" name="goldMode" value="satis" checked onchange="state.goldMode='satis'; convertGold()" style="cursor: pointer;">
+                        <span style="font-weight: 600; color: #1a3a52;">📈 Satış</span>
+                    </label>
+                </div>
+                
+                <div class="converter-form">
+                    <div class="form-group">
+                        <label>Altın Türü</label>
+                        <select id="goldType" onchange="convertGold()">
+                            <option value="gram">🥇 Gram Altın</option>
+                            <option value="ceyrek">🪙 Çeyrek Altın</option>
+                            <option value="yarim">🥈 Yarım Altın</option>
+                            <option value="tam">🏆 Tam Altın</option>
+                            <option value="cumhuriyet">🌟 Cumhuriyet Altını</option>
+                            <option value="22ayar">💍 22 Ayar Bilezik (gr)</option>
+                            <option value="gumus">⚪ Gümüş (gr)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="goldAmountLabel">Miktar (Gram)</label>
+                        <input type="number" id="goldAmount" value="1" min="0" step="0.01">
+                    </div>
+                </div>
+                <div class="result-box" id="goldResult">-- ₺</div>
+                <div class="info-box" id="goldInfo">Birim fiyat: -- ₺</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Döviz Çevirici | Veri: Truncgil Finans API (Ziraat Bank Kurları) | Her 5 dakikada otomatik güncellenir
+        </div>
+    </div>
+
+    <script>
+        const DOVIZ_API = 'https://www.doviz.com/api/v1/currencies/all/latest';
+        const GOLD_API_URL = 'https://finans.truncgil.com/today.json';
+
+        const state = {
+            rates: {
+                USD: null, EUR: null,
+                gram: null, ceyrek: null, yarim: null, tam: null,
+                cumhuriyet: null, '22ayar': null, gumus: null
+            },
+            buySell: {},
+            changes: {},
+            apiUpdateDate: null,
+            lastUpdate: null,
+            loading: false,
+            currencyMode: 'satis', // 'alis' veya 'satis'
+            goldMode: 'satis'
+        };
+
+        function parseTRNumber(str) {
+            if (!str) return 0;
+            const cleaned = str.toString().replace(/[$₺\s]/g, '').replace(/\./g, '').replace(',', '.');
+            return parseFloat(cleaned) || 0;
+        }
+
+        function formatTRNumber(num) {
+            if (isNaN(num) || num === null) return '--';
+            return num.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('tr-TR');
+        }
+
+        function showError(msg) {
+            const box = document.getElementById('errorBox');
+            box.textContent = '⚠ ' + msg;
+            box.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('show');
+        }
+
+        async function fetchRates() {
+            const btn = document.querySelector('.btn-refresh');
+            state.loading = true;
+            btn.disabled = true;
+            btn.textContent = '⏳ Güncelleniyor...';
+
+            try {
+                // Truncgil'den TÜM kurları ve altınları çek (Ziraat Bank merkezli)
+                const truncgilResponse = await fetch('https://finans.truncgil.com/today.json?_=' + Date.now());
+                
+                if (!truncgilResponse.ok) {
+                    throw new Error('API yanıt vermedi');
+                }
+                
+                const data = await truncgilResponse.json();
+                
+                // ===== DÖVIZ KURLARI (Alış/Satış) =====
+                if (data.USD) {
+                    const usdAlis = parseTRNumber(data.USD['Alış'] || data.USD.Alış);
+                    const usdSatis = parseTRNumber(data.USD['Satış'] || data.USD.Satış);
+                    state.rates.USD = usdSatis;
+                    state.buySell.USD = { alis: usdAlis, satis: usdSatis };
+                    state.changes.USD = data.USD['Değişim'] || data.USD.Değişim || '%0';
+                }
+                
+                if (data.EUR) {
+                    const eurAlis = parseTRNumber(data.EUR['Alış'] || data.EUR.Alış);
+                    const eurSatis = parseTRNumber(data.EUR['Satış'] || data.EUR.Satış);
+                    state.rates.EUR = eurSatis;
+                    state.buySell.EUR = { alis: eurAlis, satis: eurSatis };
+                    state.changes.EUR = data.EUR['Değişim'] || data.EUR.Değişim || '%0';
+                }
+                
+                // API güncelleme tarihi
+                state.apiUpdateDate = data.Update_Date || new Date().toLocaleDateString('tr-TR');
+                
+                // ===== ALTIN FİYATLARI (Alış/Satış) =====
+                const altinVerileri = {
+                    'gram-altin': 'gram',
+                    'ceyrek-altin': 'ceyrek',
+                    'yarim-altin': 'yarim',
+                    'tam-altin': 'tam',
+                    'cumhuriyet-altini': 'cumhuriyet',
+                    '22-ayar-bilezik': '22ayar',
+                    'gumus': 'gumus'
+                };
+                
+                for (const [apiKey, stateKey] of Object.entries(altinVerileri)) {
+                    if (data[apiKey]) {
+                        const alis = parseTRNumber(data[apiKey]['Alış'] || data[apiKey].Alış);
+                        const satis = parseTRNumber(data[apiKey]['Satış'] || data[apiKey].Satış);
+                        state.rates[stateKey] = satis;
+                        state.buySell[stateKey] = { alis, satis };
+                        state.changes[stateKey] = data[apiKey]['Değişim'] || data[apiKey].Değişim || '%0';
+                    }
+                }
+                
+                // Tümü başarılı
+                if (!state.rates.USD || !state.rates.EUR) {
+                    throw new Error('Döviz kurları alınamadı');
+                }
+                
+                state.lastUpdate = new Date();
+                updateDisplay();
+                hideError();
+                
+            } catch (err) {
+                console.error('Kurları alma hatası:', err);
+                showError('⚠️ Kurlar alınamadı: ' + err.message);
+            } finally {
+                state.loading = false;
+                btn.disabled = false;
+                btn.textContent = '🔄 Şimdi Güncelle';
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('apiUpdate').textContent = state.apiUpdateDate || 'Truncgil';
+            if (state.lastUpdate) {
+                document.getElementById('lastUpdate').textContent = state.lastUpdate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            }
+            
+            updateRateCard('usd', state.rates.USD, state.buySell.USD, state.changes.USD);
+            updateRateCard('eur', state.rates.EUR, state.buySell.EUR, state.changes.EUR);
+            updateRateCard('gram', state.rates.gram, state.buySell.gram, state.changes.gram);
+            updateRateCard('ceyrek', state.rates.ceyrek, state.buySell.ceyrek, state.changes.ceyrek);
+            updateRateCard('yarim', state.rates.yarim, state.buySell.yarim, state.changes.yarim);
+            updateRateCard('tam', state.rates.tam, state.buySell.tam, state.changes.tam);
+            updateRateCard('cum', state.rates.cumhuriyet, state.buySell.cumhuriyet, state.changes.cumhuriyet);
+            updateRateCard('gumus', state.rates.gumus, state.buySell.gumus, state.changes.gumus);
+            
+            convertCurrency();
+            convertGold();
+        }
+
+        function updateRateCard(id, value, buySell, change) {
+            const rateEl = document.getElementById(id + 'Rate');
+            const alisEl = document.getElementById(id + 'Alis');
+            const satisEl = document.getElementById(id + 'Satis');
+            const changeEl = document.getElementById(id + 'Change');
+            
+            if (rateEl) rateEl.textContent = formatTRNumber(value) + ' ₺';
+            if (alisEl && buySell) alisEl.textContent = formatTRNumber(buySell.alis);
+            if (satisEl && buySell) satisEl.textContent = formatTRNumber(buySell.satis);
+            
+            if (changeEl && change) {
+                const num = parseFloat(change.replace('%', '').replace(',', '.'));
+                if (num > 0.01) {
+                    changeEl.className = 'rate-change up';
+                    changeEl.textContent = '📈 ' + change;
+                } else if (num < -0.01) {
+                    changeEl.className = 'rate-change down';
+                    changeEl.textContent = '📉 ' + change;
+                } else {
+                    changeEl.className = 'rate-change neutral';
+                    changeEl.textContent = '→ ' + change;
+                }
+            }
+        }
+
+        // PARA ÇEVİRİCİ - ZİRAAT BANKASI SATIŞ/ALIŞ
+        function convertCurrency() {
+            const amt = parseFloat(document.getElementById('currencyAmount').value) || 0;
+            const cur = document.getElementById('currencySelect').value;
+            const infoEl = document.getElementById('currencyInfo');
+            const mode = state.currencyMode;
+            
+            if (!state.rates.USD || !state.rates.EUR) {
+                document.getElementById('currencyResult').textContent = '-- ';
+                infoEl.textContent = 'Kurlar yükleniyor...';
+                return;
+            }
+            
+            let resultVal = 0;
+            let rateUsed = 0;
+            let resultCurrency = '₺';
+            let modeLabel = mode === 'alis' ? 'Alış' : 'Satış';
+            
+            if (cur === 'USD') {
+                // USD → TRY
+                rateUsed = mode === 'alis' ? state.buySell.USD.alis : state.buySell.USD.satis;
+                resultVal = amt * rateUsed;
+                resultCurrency = '₺';
+                infoEl.textContent = `1 USD = ${formatTRNumber(rateUsed)} ₺ (${modeLabel})`;
+            } else if (cur === 'EUR') {
+                // EUR → TRY
+                rateUsed = mode === 'alis' ? state.buySell.EUR.alis : state.buySell.EUR.satis;
+                resultVal = amt * rateUsed;
+                resultCurrency = '₺';
+                infoEl.textContent = `1 EUR = ${formatTRNumber(rateUsed)} ₺ (${modeLabel})`;
+            } else if (cur === 'TRY_USD') {
+                // TRY → USD (ters yön)
+                const usdRate = mode === 'alis' ? state.buySell.USD.alis : state.buySell.USD.satis;
+                resultVal = amt / usdRate;
+                resultCurrency = 'USD';
+                infoEl.textContent = `1 USD = ${formatTRNumber(usdRate)} ₺ → ${formatTRNumber(resultVal)} USD`;
+            } else if (cur === 'TRY_EUR') {
+                // TRY → EUR (ters yön)
+                const eurRate = mode === 'alis' ? state.buySell.EUR.alis : state.buySell.EUR.satis;
+                resultVal = amt / eurRate;
+                resultCurrency = 'EUR';
+                infoEl.textContent = `1 EUR = ${formatTRNumber(eurRate)} ₺ → ${formatTRNumber(resultVal)} EUR`;
+            }
+            
+            document.getElementById('currencyResult').textContent = formatTRNumber(resultVal) + ' ' + resultCurrency;
+        }
+
+        // ALTIN HESAPLAMA - ALIŞ/SATIŞ
+        function convertGold() {
+            const amt = parseFloat(document.getElementById('goldAmount').value) || 0;
+            const type = document.getElementById('goldType').value;
+            const labelEl = document.getElementById('goldAmountLabel');
+            const mode = state.goldMode; // 'alis' veya 'satis'
+            
+            if (type === 'gram' || type === '22ayar' || type === 'gumus') {
+                labelEl.textContent = 'Miktar (Gram)';
+            } else {
+                labelEl.textContent = 'Miktar (Adet)';
+            }
+            
+            const buySellData = state.buySell[type];
+            const price = mode === 'alis' ? buySellData?.alis : buySellData?.satis;
+            
+            if (!price || price === 0) {
+                document.getElementById('goldResult').textContent = '-- ₺';
+                document.getElementById('goldInfo').textContent = 'Birim fiyat: -- ₺';
+                return;
+            }
+            
+            const total = amt * price;
+            document.getElementById('goldResult').textContent = formatTRNumber(total) + ' ₺';
+            
+            const names = {
+                gram: 'Gram Altın',
+                ceyrek: 'Çeyrek Altın',
+                yarim: 'Yarım Altın',
+                tam: 'Tam Altın',
+                cumhuriyet: 'Cumhuriyet Altını',
+                '22ayar': '22 Ayar Bilezik',
+                gumus: 'Gümüş'
+            };
+            
+            const modeLabel = mode === 'alis' ? 'Alış' : 'Satış';
+            document.getElementById('goldInfo').textContent = `1 ${names[type]} = ${formatTRNumber(price)} ₺ (${modeLabel})`;
+        }
+
+        function refreshRates() {
+            if (!state.loading) fetchRates();
+        }
+
+        function clearAll() {
+            document.getElementById('currencyAmount').value = '1';
+            document.getElementById('goldAmount').value = '1';
+            document.getElementById('currencySelect').value = 'USD';
+            document.getElementById('goldType').value = 'gram';
+            convertCurrency();
+            convertGold();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currencyAmount').addEventListener('input', convertCurrency);
+            document.getElementById('currencyAmount').addEventListener('change', convertCurrency);
+            document.getElementById('goldAmount').addEventListener('input', convertGold);
+            document.getElementById('goldAmount').addEventListener('change', convertGold);
+            
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            fetchRates();
+            setInterval(fetchRates, 5 * 60 * 1000);
+        });
+    </script>
+</body>
+</html>
